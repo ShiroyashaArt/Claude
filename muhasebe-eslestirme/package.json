@@ -1,0 +1,17 @@
+{
+  "name": "muhasebe-eslestirme",
+  "version": "1.0.0",
+  "description": "Muhasebe ↔ Banka kira ödemesi mutabakatı — KiraMatch v11",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "vite": "^5.0.0"
+  }
+}

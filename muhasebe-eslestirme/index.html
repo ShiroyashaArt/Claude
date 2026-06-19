@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>KiraMatch v11 — Kira Ödeme Eşleştirme</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="/src/styles/main.css"/>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div><span class="brand">Kira<em>Match</em></span><span class="ver">v11</span></div>
+  <div class="tagline">Muhasebe ↔ Banka kira ödemesi mutabakatı</div>
+</header>
+
+<div class="page-tabs">
+  <button class="ptab active" data-page="auto">Otomatik Eşleştirme</button>
+  <button class="ptab ptab-m" data-page="manual">Manuel Eşleştirme</button>
+</div>
+
+<!-- =========== OTOMATİK =========== -->
+<div class="page active" id="page-auto">
+  <div class="rulebar">
+    <span class="dot"></span>
+    <div><b>Kurallar:</b> İsim — Muhasebe Cari Tanımı banka açıklamasında geçmeli (Türkçe karakter tolere edilir; <b>bulanık eşleştirme</b> aktifse benzer isimler de yakalanır). Tutar — aynı cariye ait tüm muhasebe satırlarının <b>toplamı</b>, tüm banka ödemelerinin <b>toplamı</b> ile karşılaştırılır. Bölünmüş ödemeler (aynı cari, farklı tutarlar) otomatik algılanır. Sonuçlar güvenilirlik puanına göre <b>yüksekten düşüğe</b> sıralanır.</div>
+  </div>
+  <div class="dbbar">
+    <div class="info"><b>Onay veritabanı:</b> <span class="num" id="dbCount">0</span> onaylı cari — kalıcı saklanır, her yeni taramada otomatik uygulanır.</div>
+    <div class="dbbtns">
+      <button class="dbbtn" id="btnExportApprovals">Dışa aktar (.json)</button>
+      <label class="dbbtn">İçe aktar<input type="file" id="inputImportApprovals" accept=".json,application/json"/></label>
+      <button class="dbbtn danger" id="btnClearApprovals">Tümünü temizle</button>
+    </div>
+  </div>
+  <div class="uploads">
+    <div class="drop" id="drop0">
+      <input type="file" id="file0" accept=".xlsx,.xls,.csv"/>
+      <div class="kicker">Dosya 1</div>
+      <h3>Muhasebe Dosyası</h3>
+      <p>Cari Tanım · Cari Kod · Tarih · Tutar</p>
+      <div class="fname" id="fname0"></div>
+      <div class="count" id="fcount0"></div>
+    </div>
+    <div class="drop" id="drop1">
+      <input type="file" id="file1" accept=".xlsx,.xls,.csv"/>
+      <div class="kicker">Dosya 2</div>
+      <h3>Banka / Ödeme Dosyası</h3>
+      <p>Sender · Açıklama · Account Code · Tarih · Tutar</p>
+      <div class="fname" id="fname1"></div>
+      <div class="count" id="fcount1"></div>
+    </div>
+  </div>
+  <div class="mapping" id="mapping">
+    <div class="map-head"><h2>Sütun eşleştirme</h2><span>Otomatik bulunan sütunları kontrol edin</span></div>
+    <div class="map-grid">
+      <div class="map-col">
+        <h4>Muhasebe</h4>
+        <div class="field"><label>Cari Tanım (isim)</label><select id="m_name"></select></div>
+        <div class="field"><label>Cari Kod</label><select id="m_code"></select></div>
+        <div class="field"><label>Tarih</label><select id="m_date"></select></div>
+        <div class="field"><label>Tutar</label><select id="m_amount"></select></div>
+      </div>
+      <div class="map-col">
+        <h4>Banka</h4>
+        <div class="field"><label>Sender / Açıklama (1. sütun)</label><select id="b_name"></select></div>
+        <div class="field"><label>Sender / Açıklama (2. sütun — isteğe bağlı)</label><select id="b_name2"></select></div>
+        <div class="field"><label>Account Code</label><select id="b_code"></select></div>
+        <div class="field"><label>Tarih</label><select id="b_date"></select></div>
+        <div class="field"><label>Tutar</label><select id="b_amount"></select></div>
+      </div>
+    </div>
+  </div>
+  <div class="adv-settings" id="advSettings">
+    <div class="adv-head" id="advHead">
+      <span class="adv-title">Gelişmiş Ayarlar</span>
+      <span class="adv-chev" id="advChev">▶</span>
+    </div>
+    <div class="adv-body" id="advBody" style="display:none">
+      <div class="adv-grid">
+        <div class="adv-field">
+          <label>Tarih toleransı: <b id="dateTolLabel">3 gün</b></label>
+          <input type="range" id="dateTolSlider" min="0" max="14" value="3" step="1"/>
+          <span class="adv-hint">Muhasebe ile banka tarih farkı bu değeri geçmezse tarih aşaması geçer.</span>
+        </div>
+        <div class="adv-field">
+          <label>Bulanık eşleştirme eşiği: <b id="fuzzyLabel">%80</b></label>
+          <input type="range" id="fuzzySlider" min="50" max="100" value="80" step="5"/>
+          <span class="adv-hint">Jaro-Winkler benzerliği bu değerin üzerindeyse isim eşleşmiş sayılır. %100 = sadece tam eşleşme.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <button class="btn-run" id="btnRun">Eşleştirmeyi Başlat</button>
+  <div class="stats" id="stats"></div>
+  <div class="toolbar" id="toolbar">
+    <input class="search" id="search" type="search" placeholder="İsim veya kod ara…"/>
+    <button class="btn-csv" id="btnCsv">CSV indir</button>
+    <button class="btn-xlsx" id="btnXlsx">Excel indir</button>
+  </div>
+  <div class="sec-head" id="sh1" style="display:none"><span class="sec-title sec-g">✓ Uyuşanlar</span><span class="sec-count" id="sc1"></span></div>
+  <div class="tablecard" id="tc1"><table><thead><tr><th style="width:20px"></th><th>Cari Tanım</th><th>Cari Kod</th><th>Tutar (Muh ↔ Banka)</th><th>Puan</th><th>Durum</th></tr></thead><tbody id="tb1"></tbody></table><div class="empty" id="em1" style="display:none">Kayıt yok.</div></div>
+  <div class="sec-head" id="sh2" style="display:none"><span class="sec-title sec-w">⚠ Sorunlu Eşleşmeler</span><span class="sec-count" id="sc2"></span><span class="sec-hint">Detayı açıp aşamaları manuel onaylayabilirsiniz</span></div>
+  <div class="tablecard" id="tc2"><table><thead><tr><th style="width:20px"></th><th>Cari Tanım</th><th>Cari Kod</th><th>Tutar (Muh ↔ Banka)</th><th>Puan</th><th>Durum</th></tr></thead><tbody id="tb2"></tbody></table><div class="empty" id="em2" style="display:none">Kayıt yok.</div></div>
+  <div class="sec-head" id="sh3" style="display:none"><span class="sec-title sec-r">✗ Eşleşmeyenler</span><span class="sec-count" id="sc3"></span><span class="sec-hint">Manuel Eşleştirme sekmesinden bağlayabilirsiniz</span></div>
+  <div class="tablecard" id="tc3"><table><thead><tr><th style="width:20px"></th><th>Cari Tanım</th><th>Cari Kod</th><th>Tutar (Muh ↔ Banka)</th><th>Puan</th><th>Durum</th></tr></thead><tbody id="tb3"></tbody></table><div class="empty" id="em3" style="display:none">Kayıt yok.</div></div>
+</div>
+
+<!-- =========== MANUEL =========== -->
+<div class="page" id="page-manual">
+  <div class="man-notice">
+    <span class="dot"></span>
+    <div><b>Manuel Eşleştirme &amp; Dashboard:</b> Otomatik eşleştirmede <b>eşleşemeyen</b> kayıtlar burada listelenir. Sol: muhasebede karşılık bulunamayan cariler · Sağ: bankada sahipsiz kalan ödemeler. Dashboard sekmesinde tüm çiftlerin özet görünümünü inceleyin.</div>
+  </div>
+  <div class="man-tabs">
+    <button class="mtab active" data-mtab="match">Eşleştirme Aracı</button>
+    <button class="mtab" data-mtab="dash">Dashboard</button>
+  </div>
+
+  <div class="mpane active" id="mpane-match">
+    <div class="man-setup" id="manSetup">
+      <div class="map-head"><h2>Hangi sütunları karşılaştıracaksınız?</h2><span>Dosyaları yükledikten sonra sütunlar buraya yüklenir</span></div>
+      <div class="man-sel-grid">
+        <div class="man-sel-col">
+          <div class="field"><label>Muhasebe — hangi sütun?</label><select id="man_m_col"><option value="-1">— önce dosya yükleyin —</option></select></div>
+          <div class="field"><label>Etiket sütunu (isteğe bağlı)</label><select id="man_m_lbl"><option value="-1">— yok —</option></select></div>
+        </div>
+        <div class="man-sel-arrow">↔</div>
+        <div class="man-sel-col">
+          <div class="field"><label>Banka — hangi sütun?</label><select id="man_b_col"><option value="-1">— önce dosya yükleyin —</option></select></div>
+          <div class="field"><label>Etiket sütunu (isteğe bağlı)</label><select id="man_b_lbl"><option value="-1">— yok —</option></select></div>
+        </div>
+      </div>
+      <div style="padding:0 18px 18px"><button class="btn-man-load" id="btnManLoad" disabled>Listeyi Yükle</button></div>
+    </div>
+    <div class="man-workspace" id="manWorkspace">
+      <div class="man-cols">
+        <div class="man-panel">
+          <div class="man-panel-head"><h3>Muhasebe</h3><span id="manMCount"></span></div>
+          <input class="man-search" id="manMSearch" type="search" placeholder="Ara…"/>
+          <div class="man-list" id="manMList"></div>
+        </div>
+        <div class="man-panel">
+          <div class="man-panel-head"><h3>Banka</h3><span id="manBCount"></span></div>
+          <input class="man-search" id="manBSearch" type="search" placeholder="Ara…"/>
+          <div class="man-list" id="manBList"></div>
+        </div>
+      </div>
+      <div class="man-link-bar">
+        <button class="btn-link" id="btnLink" disabled>Seçilenleri Eşleştir</button>
+        <span class="link-hint" id="linkHint">Önce sol, sonra sağ listeden birer satır seçin</span>
+      </div>
+      <div class="man-pairs" id="manPairs">
+        <div class="man-pairs-head"><h3>Eşleştirmeler</h3><span class="cnt" id="manPairsCount">0 eşleşme</span></div>
+        <div id="manPairsList"><div class="man-pairs-empty">Henüz eşleştirme yapılmadı.</div></div>
+        <div class="man-pairs-actions">
+          <button class="btn-man-save" id="btnManSave">Kaydet</button>
+          <button class="btn-man-export" id="btnManExport">CSV indir</button>
+          <span class="man-save-note" id="manSaveNote"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mpane" id="mpane-dash">
+    <div id="dashContent"><div class="dash-empty"><div class="de-icon">📊</div><p>Otomatik eşleştirmeyi çalıştırın veya manuel eşleştirme yapın — Dashboard burada görünecek.</p></div></div>
+  </div>
+</div>
+
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
